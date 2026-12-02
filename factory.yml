@@ -113,7 +113,7 @@ deploy:
 honeycomb:
   enabled: true
   dataset: "fantasy-football-agent"
-  environment: "production"
+  environment: "fantasy-football"
   liveness:
     filters:
       - { column: "faas.trigger", op: "exists" }
