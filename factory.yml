@@ -111,7 +111,7 @@ deploy:
   workflow_name: "Deploy"
   branch: "main"
 honeycomb:
-  enabled: false
+  enabled: true
   dataset: "fantasy-football-agent"
   environment: "production"
   liveness:
