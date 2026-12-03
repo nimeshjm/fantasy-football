@@ -27,7 +27,7 @@ One Cloudflare Worker (`src/index.ts`): an hourly cron plus a token-gated HTTP s
 - `ai/schemas.ts` flat JSON schemas, TS types and runtime parsers per decision.
 - `ai/validate.ts` hard-rule validation of every LLM answer.
 - `api/client.ts` fetch wrapper for the Fantasy API. `api/endpoints.ts` typed endpoint wrappers. `api/session.ts` session acquisition and health check.
-- `api/espn.ts`, `api/espnTeams.ts` keyless ESPN client and team-id map (live UEFA signal). `api/apiFootball.ts`, `api/apiFootballTeams.ts` dormant api-football client.
+- `api/espn.ts`, `api/espnTeams.ts` keyless ESPN client and team-id map (live UEFA signal).
 - `db/*.ts` typed hand-written D1 helpers, one file per table or concern; `db/bulk.ts` shared bulk upsert; `db/logging.ts` `actions_log`, `ai_calls`, `ai_budget`; `db/decisions.ts` decision grouping for the dashboard; `db/index.ts` re-exports.
 - `model/projection.ts` per-player expected points (two strategies). `model/ratings.ts` Poisson attack/defence team ratings with ridge regularization.
 - `optimizer/lineup.ts` exact XI, bench and captain solve. `optimizer/squad.ts` bounded legal 15 search. `optimizer/transfers.ts` legal single and double transfer candidates.

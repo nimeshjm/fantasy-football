@@ -67,5 +67,5 @@ Forbidden for agents and automation (a human may run these deliberately):
 - `npm run deploy`, `npx wrangler deploy`, `wrangler secret ...`, `npm run migrate:remote`, any `wrangler ... --remote`
 - `EVAL_LIVE=1` or `npm run eval` with `EVAL_LIVE` set: it spends the production Workers AI Neuron budget
 - `git push`, `gh` write commands, force pushes, editing `.github/**` or `package.json` scripts
-- reading, printing, committing or logging `FANTASY_*`, `DASHBOARD_TOKEN`, `ALERT_WEBHOOK_URL`, `API_FOOTBALL_KEY` or any cookie value
+- reading, printing, committing or logging `FANTASY_*`, `DASHBOARD_TOKEN`, `ALERT_WEBHOOK_URL` or any cookie value
 - changing `DRY_RUN`, `MAX_TRANSFERS_PER_GW`, `NEURON_DAILY_CAP` or the D1 `config` kill switch

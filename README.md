@@ -75,17 +75,17 @@ gameweek state — the actual decision surface this agent has:
 
 Portuguese clubs playing in European competition midweek face rotation risk their weekend Liga
 fixture doesn't otherwise flag. `src/uefaRotation.ts` (issue #51) pulls recent UEFA
-appearances/substitutions from api-football.com for each club represented in the owned squad, and
+appearances/substitutions from ESPN for each club represented in the owned squad, and
 folds a compact `europe:` note (e.g. `subbed 61' vs Milan (UEL)`) into the shortlist prompt so the
 LLM sees it before proposing a lineup or transfer.
 
 Caveats baked into the design, not afterthoughts:
 
-- API-Football's player ids share no id space with this project's `element.id`, so matching is by
+- External player ids share no id space with this project's `element.id`, so matching is by
   normalized name only (diacritics/punctuation stripped), and deliberately narrow — an ambiguous
   or unmatched name returns `null` rather than guessing, so a miss just means no note that cycle,
   never a note on the wrong player.
-- `API_FOOTBALL_KEY` unset is a normal, silent no-op — the signal is simply absent, never a
+- Unset API configuration is a normal, silent no-op — the signal is simply absent, never a
   failure, and nothing in `test`/CI needs a stub for it.
 - A separate midweek wrinkle lives in scoring, not this signal: a rescheduled double gameweek is
   two fixtures scored and summed independently (`floor(n/2)` does not distribute over addition —
@@ -265,7 +265,7 @@ detail:
 | Tier | Where | Set via | Examples |
 |---|---|---|---|
 | 1. Non-secret config | `wrangler.jsonc` `vars` (checked in) | edit the file | `DRY_RUN`, `LLM_MODEL`, `MAX_TRANSFERS_PER_GW`, `SQUAD_MARGIN`, `LINEUP_ABS_FLOOR`, `NEURON_DAILY_CAP`, `ENTRY_NAME`/`ENTRY_FAVOURITE_TEAM`/`ENTRY_REGION`, `SESSION_PROVIDER`, `FANTASY_BASE_URL` |
-| 2. Worker secrets | encrypted, per-deployment | `wrangler secret put <NAME>` | `FANTASY_SESSION_COOKIE` (required, `manual` provider), `DASHBOARD_TOKEN` (required), `FANTASY_EMAIL`/`FANTASY_PASSWORD` (password provider only), `ALERT_WEBHOOK_URL` (optional, must be `https:`), `API_FOOTBALL_KEY` (optional — enables the [UEFA rotation-risk signal](#mid-week-games-uefa-rotation-risk-signal); absent is a silent no-op, not a failure) |
+| 2. Worker secrets | encrypted, per-deployment | `wrangler secret put <NAME>` | `FANTASY_SESSION_COOKIE` (required, `manual` provider), `DASHBOARD_TOKEN` (required), `FANTASY_EMAIL`/`FANTASY_PASSWORD` (password provider only), `ALERT_WEBHOOK_URL` (optional, must be `https:`) |
 | 3. GitHub repo secrets | GitHub Actions only | repo Settings → Secrets → Actions | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` — the *only* two secrets CI/CD ever sees |
 | 4. Runtime overrides | D1 `config` table | SQL against the live database | `enabled` (kill switch, halts all writes with no redeploy), `dry_run` (OR'd with `env.DRY_RUN` — can force dry-run on without a redeploy, can't force it off), `session_alert_open` (latch, cleared automatically on recovery) |
 

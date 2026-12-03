@@ -32,14 +32,14 @@ function normalizeName(name: string): string {
 }
 
 /**
- * Matches one API-Football `playerName` against a club's own owned
- * elements. API-Football's player ids don't share an id space with this
+ * Matches one external `playerName` against a club's own owned
+ * elements. External player ids don't share an id space with this
  * project's `element.id` (issue #51's flagged open risk), so this is a
  * NAME match, and deliberately a narrow one:
  *
  *   1. Exact normalized `first_name + " " + second_name"` equality.
- *   2. Falling back to exact normalized `web_name` equality (API-Football
- *      sometimes reports just a short/display name, matching how this
+ *   2. Falling back to exact normalized `web_name` equality (external sources
+ *      sometimes report just a short/display name, matching how this
  *      site's own `web_name` tends to work for these players).
  *
  * NEVER a fuzzy/partial match beyond that. An unmatched name -- zero
@@ -55,9 +55,9 @@ export function matchElementByName(
     first_name?: string;
     second_name?: string;
   }[],
-  apiFootballName: string,
+  playerName: string,
 ): number | null {
-  const target = normalizeName(apiFootballName);
+  const target = normalizeName(playerName);
   if (!target) return null;
 
   const fullNameMatches = candidates.filter(
