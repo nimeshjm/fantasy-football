@@ -18,7 +18,7 @@ An autonomous agent that plays Fantasy Liga Portugal Betclic on one live account
 ## Config tiers
 
 1. Non-secret vars in `wrangler.jsonc` (`DRY_RUN`, `LLM_MODEL`, caps, margins, entry identity). Changing `DRY_RUN` or a cap is a human decision.
-2. Worker secrets via `wrangler secret put` (`FANTASY_SESSION_COOKIE`, `DASHBOARD_TOKEN`, `ALERT_WEBHOOK_URL`, `API_FOOTBALL_KEY`). Set by hand only.
+2. Worker secrets via `wrangler secret put` (`FANTASY_SESSION_COOKIE`, `DASHBOARD_TOKEN`, `ALERT_WEBHOOK_URL`). Set by hand only.
 3. GitHub repo secrets: only `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, used by `deploy.yml`.
 4. D1 `config` table runtime overrides (`enabled`, `dry_run`, `session_alert_open`). Operator SQL only.
 Deploy-injected vars `GIT_SHA` and `DEPLOYED_AT` (from `deploy.yml`) are served by `GET /version` and carry no behaviour.

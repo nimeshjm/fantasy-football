@@ -57,7 +57,6 @@ npx wrangler secret put FANTASY_PASSWORD        # password provider only
 npx wrangler secret put FANTASY_SESSION_COOKIE  # manual provider (current)
 npx wrangler secret put DASHBOARD_TOKEN         # gates GET / and the admin routes
 npx wrangler secret put ALERT_WEBHOOK_URL       # optional; must be https
-npx wrangler secret put API_FOOTBALL_KEY        # optional; enables the UEFA rotation-risk signal (issue #51)
 ```
 
 `ALERT_WEBHOOK_URL` is where a dead-session alert is POSTed. Leaving it
