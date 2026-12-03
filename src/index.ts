@@ -39,6 +39,7 @@ import {
   upsertTeams,
 } from './db';
 import { reportError } from './telemetry';
+import { tracing } from 'cloudflare:workers';
 import type { GameEvent } from './types';
 
 export { IngestWorkflow, DecideCommitWorkflow } from './workflows';
@@ -133,6 +134,10 @@ function buildCronPorts(env: Env): CronPorts {
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
+    const span = typeof tracing?.getActiveSpan === 'function' ? tracing.getActiveSpan() : undefined;
+    if (span) {
+      span.setAttributes({ 'faas.trigger': 'http' });
+    }
     const url = new URL(request.url);
     if (request.method === 'GET' && url.pathname === '/') {
       return handleDashboard(request, env);
@@ -162,6 +167,10 @@ export default {
   },
 
   async scheduled(_event: ScheduledController, env: Env): Promise<void> {
+    const span = typeof tracing?.getActiveSpan === 'function' ? tracing.getActiveSpan() : undefined;
+    if (span) {
+      span.setAttributes({ 'faas.trigger': 'timer' });
+    }
     // `runScheduledTick` never throws (see src/cron.ts) -- every failure it
     // encounters is logged and swallowed internally, so a straightforward
     // await is enough; nothing here needs its own top-level try/catch.
