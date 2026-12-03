@@ -1,6 +1,7 @@
-import { env } from 'cloudflare:test';
+/** @vitest-environment node */
 import { describe, expect, it, vi } from 'vitest';
 import { tracing } from 'cloudflare:workers';
+import worker from '../../src/index';
 
 vi.mock('cloudflare:workers', () => ({
   WorkflowEntrypoint: class {},
@@ -11,12 +12,13 @@ vi.mock('cloudflare:workers', () => ({
 
 const getActiveSpan = vi.mocked(tracing.getActiveSpan);
 
-describe('worker telemetry (workers pool)', () => {
+describe('worker telemetry', () => {
   it('populates faas.trigger http on fetch', async () => {
     const setAttributes = vi.fn();
     getActiveSpan.mockReturnValue({ setAttributes } as never);
 
-    const res = await env.WORKER_UNDER_TEST.fetch('http://worker-under-test/');
+    const req = new Request('http://localhost/');
+    const res = await worker.fetch(req, { FANTASY_BASE_URL: 'https://example.com' } as never);
     expect(res.status).toBe(404);
 
     expect(setAttributes).toHaveBeenCalledWith({ 'faas.trigger': 'http' });
@@ -26,11 +28,8 @@ describe('worker telemetry (workers pool)', () => {
     const setAttributes = vi.fn();
     getActiveSpan.mockReturnValue({ setAttributes } as never);
 
-    const worker = env.WORKER_UNDER_TEST as unknown as {
-      scheduled?: (controller: unknown, env: unknown) => Promise<void>;
-    };
     if (worker.scheduled) {
-      await worker.scheduled({}, env);
+      await worker.scheduled({} as never, { FANTASY_BASE_URL: 'https://example.com' } as never);
     }
 
     expect(setAttributes).toHaveBeenCalledWith({ 'faas.trigger': 'timer' });

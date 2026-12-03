@@ -19,7 +19,7 @@ export function reportError({ slug, err, attrs = {} }: ErrorReport): void {
     const isError = err instanceof Error;
     const type = isError ? err.name : 'Error';
     const message = isError ? err.message : String(err);
-    const span = typeof tracing?.getActiveSpan === 'function' ? tracing.getActiveSpan() : undefined;
+    const span = tracing.getActiveSpan();
     if (span) {
       span.recordException(isError ? err : message);
       span.setAttributes({ error: true, 'exception.slug': slug, ...attrs });
