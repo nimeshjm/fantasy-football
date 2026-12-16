@@ -545,6 +545,8 @@ describe('WorkersAiProvider.complete() surfaces metered usage (issue #27)', () =
       expect(result.usage).toEqual({
         promptTokens: fixture.envelope.usage.prompt_tokens,
         completionTokens: fixture.envelope.usage.completion_tokens,
+        costUnits: fixture.envelope.usage.neurons,
+        unit: 'neurons',
         neurons: fixture.envelope.usage.neurons,
         cachedTokens: fixture.envelope.usage.prompt_tokens_details.cached_tokens,
       });
@@ -566,6 +568,8 @@ describe('WorkersAiProvider.complete() surfaces metered usage (issue #27)', () =
     expect(result.usage).toEqual({
       promptTokens: plainTextProse.envelope.usage.prompt_tokens,
       completionTokens: plainTextProse.envelope.usage.completion_tokens,
+      costUnits: plainTextProse.envelope.usage.neurons,
+      unit: 'neurons',
       neurons: plainTextProse.envelope.usage.neurons,
       cachedTokens: plainTextProse.envelope.usage.prompt_tokens_details.cached_tokens,
     });
@@ -638,6 +642,8 @@ describe('WorkersAiProvider.complete() surfaces metered usage (issue #27)', () =
     expect(result.usage).toEqual({
       promptTokens: jsonSchemaSquad.envelope.usage.prompt_tokens,
       completionTokens: jsonSchemaSquad.envelope.usage.completion_tokens,
+      costUnits: jsonSchemaSquad.envelope.usage.neurons,
+      unit: 'neurons',
       neurons: jsonSchemaSquad.envelope.usage.neurons,
     });
     expect(result.usage).not.toHaveProperty('cachedTokens');

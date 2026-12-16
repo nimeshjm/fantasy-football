@@ -73,7 +73,7 @@ export interface LlmUsage {
   completionTokens: number;
   costUnits: number;
   unit: 'neurons' | 'usd-micros';
-  neurons?: number; // backwards compatibility alias for tests/graders
+  neurons: number; // backwards compatibility alias for tests/graders
   cachedTokens?: number;
   thinkingTokens?: number;
 }
