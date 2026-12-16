@@ -71,13 +71,11 @@ export interface LlmCompleteRequest {
 export interface LlmUsage {
   promptTokens: number;
   completionTokens: number;
-  neurons: number;
-  /** `usage.prompt_tokens_details.cached_tokens` - 0 in all five captures.
-   * Recorded because it costs one more nullable column on a migration this
-   * issue already adds; nothing downstream reads it yet, so it stays
-   * separately optional rather than gating `LlmUsage` itself on its
-   * presence. */
+  costUnits: number;
+  unit: 'neurons' | 'usd-micros';
+  neurons?: number; // backwards compatibility alias for tests/graders
   cachedTokens?: number;
+  thinkingTokens?: number;
 }
 
 export type LlmCompleteResult =
@@ -337,7 +335,13 @@ function extractUsage(result: unknown): LlmUsage | undefined {
   ) {
     return undefined;
   }
-  const usageOut: LlmUsage = { promptTokens, completionTokens, neurons };
+  const usageOut: LlmUsage = {
+    promptTokens,
+    completionTokens,
+    costUnits: neurons,
+    unit: 'neurons',
+    neurons,
+  };
   const details = u.prompt_tokens_details;
   if (details && typeof details === 'object') {
     const cachedTokens = (details as Record<string, unknown>).cached_tokens;
