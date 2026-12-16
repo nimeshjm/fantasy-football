@@ -49,9 +49,114 @@ describe('Player Awards Client and Matching', () => {
 
   describe('fetchPlayerAwards', () => {
     it('returns empty array on fetch error without throwing', async () => {
-      // fetchJson is mocked or tested safely via mock implementation if applicable
       const res = await fetchPlayerAwards('https://example.invalid/api/awards');
       expect(Array.isArray(res)).toBe(true);
+    });
+
+    it('parses raw array response across award types (POTM, POTW)', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue({
+          ok: true,
+          json: async () => [
+            {
+              award_type: 'POTM',
+              period_key: '2026-08',
+              player_name: 'Viktor Gyokeres',
+              club_short_name: 'SCP',
+            },
+            { type: 'POTW', period: 'GW1', fixture: 123, name: 'Diogo Costa', team: 'FCP' },
+          ],
+        }),
+      );
+
+      const records = await fetchPlayerAwards('https://example.com/awards');
+      expect(records).toEqual([
+        {
+          awardType: 'POTM',
+          periodKey: '2026-08',
+          fixtureId: null,
+          sourcePlayerName: 'Viktor Gyokeres',
+          clubShortName: 'SCP',
+        },
+        {
+          awardType: 'POTW',
+          periodKey: 'GW1',
+          fixtureId: 123,
+          sourcePlayerName: 'Diogo Costa',
+          clubShortName: 'FCP',
+        },
+      ]);
+      vi.unstubAllGlobals();
+    });
+
+    it('parses results wrapper response format', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue({
+          ok: true,
+          json: async () => ({
+            results: [
+              {
+                award_type: 'GOTM',
+                period_key: '2026-09',
+                fixture_id: 456,
+                player_name: 'Trincao',
+                club_short_name: 'SCP',
+              },
+            ],
+          }),
+        }),
+      );
+
+      const records = await fetchPlayerAwards('https://example.com/awards');
+      expect(records).toEqual([
+        {
+          awardType: 'GOTM',
+          periodKey: '2026-09',
+          fixtureId: 456,
+          sourcePlayerName: 'Trincao',
+          clubShortName: 'SCP',
+        },
+      ]);
+      vi.unstubAllGlobals();
+    });
+
+    it('parses awards wrapper response format', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue({
+          ok: true,
+          json: async () => ({
+            awards: [{ award_type: 'POTY', period_key: '2026', source_player_name: 'Hjulmand' }],
+          }),
+        }),
+      );
+
+      const records = await fetchPlayerAwards('https://example.com/awards');
+      expect(records).toEqual([
+        {
+          awardType: 'POTY',
+          periodKey: '2026',
+          fixtureId: null,
+          sourcePlayerName: 'Hjulmand',
+          clubShortName: undefined,
+        },
+      ]);
+      vi.unstubAllGlobals();
+    });
+
+    it('returns empty array on non-ok response', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue({
+          ok: false,
+        }),
+      );
+
+      const records = await fetchPlayerAwards('https://example.com/awards');
+      expect(records).toEqual([]);
+      vi.unstubAllGlobals();
     });
   });
 });
