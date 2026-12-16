@@ -1200,17 +1200,18 @@ export async function runDecisionCore(
 /** Reads today's spend once and tracks additional spend locally so
  * `remaining()` (checked before every LLM call, including retries) doesn't
  * re-query D1 each time; `record()` persists the increment. */
-export function createNeuronBudget(
+export function createCostBudget(
   db: D1Database,
   dailyCap: number,
   spentSoFar: number,
   addNeuronsSpent: (db: D1Database, utcDay: string, neurons: number) => Promise<void>,
-): NeuronBudget {
+): CostBudget {
   let spent = spentSoFar;
   const utcDay = new Date().toISOString().slice(0, 10);
   return {
     remaining: () => Math.max(0, dailyCap - spent),
-    record: async (neurons: number) => {
+    record: async (usage: LlmUsage) => {
+      const neurons = usage.unit === 'neurons' ? usage.costUnits : Math.round(usage.costUnits / 11);
       spent += neurons;
       await addNeuronsSpent(db, utcDay, neurons);
     },

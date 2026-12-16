@@ -155,11 +155,11 @@ export interface LlmAuditSink {
   }): void | Promise<void>;
 }
 
-export interface NeuronBudget {
+export interface CostBudget {
   /** Neurons remaining in today's cap, checked before spending any. */
   remaining(): number | Promise<number>;
   /** Record actual (or estimated) Neuron spend for a completed call. */
-  record(neurons: number): void | Promise<void>;
+  record(usage: LlmUsage): void | Promise<void>;
 }
 
 /** Minimal environment shape for the gate's two tunables. wrangler `vars`
@@ -233,7 +233,7 @@ type LlmSource = Extract<DecisionSource, 'llm' | 'llm-repaired'>;
 
 async function callLlm(
   provider: LlmProvider,
-  budget: NeuronBudget,
+  budget: CostBudget,
   prompt: BuiltPrompt,
   jsonSchema: Record<string, unknown>,
   maxTokens: number,
@@ -252,18 +252,19 @@ async function callLlm(
   ): Promise<void> => {
     if (!audit) return;
     try {
+      const cost = usage ? (usage.unit === 'neurons' ? usage.costUnits : Math.round(usage.costUnits / 11)) : 0;
       await audit.record({
         decisionKind,
         attempt,
         outcome,
         reason,
         prompt: `${prompt.system}\n\n${prompt.user}`,
-        estNeuronsIn: estimateNeurons(inputTokens, 0),
-        estNeuronsOut: estimateNeurons(0, maxTokens),
+        estNeuronsIn: provider.estimateCost(inputTokens, 0).costUnits,
+        estNeuronsOut: provider.estimateCost(0, maxTokens).costUnits,
         rawResponse,
         meteredPromptTokens: usage?.promptTokens,
         meteredCompletionTokens: usage?.completionTokens,
-        meteredNeurons: usage?.neurons,
+        meteredNeurons: cost,
         cachedTokens: usage?.cachedTokens,
       });
     } catch {
@@ -272,17 +273,17 @@ async function callLlm(
   };
 
   try {
-    assertPromptFits(`${prompt.system}\n${prompt.user}`, CONTEXT_WINDOW_TOKENS - maxTokens);
+    assertPromptFits(`${prompt.system}\n${prompt.user}`, provider.contextWindowTokens - maxTokens);
   } catch (e) {
     const reason = e instanceof Error ? e.message : String(e);
     await note('skipped-prompt-too-large', reason);
     return { ok: false, reason };
   }
 
-  const neuronsNeeded = estimateNeurons(inputTokens, maxTokens);
+  const costNeeded = provider.estimateCost(inputTokens, maxTokens).costUnits;
   const remaining = await budget.remaining();
-  if (remaining < neuronsNeeded) {
-    const reason = `neuron budget exhausted: ${remaining.toFixed(0)} remaining, ~${neuronsNeeded.toFixed(0)} needed`;
+  if (remaining < costNeeded) {
+    const reason = `neuron budget exhausted: ${remaining.toFixed(0)} remaining, ~${costNeeded.toFixed(0)} needed`;
     await note('skipped-budget', reason);
     return { ok: false, reason };
   }

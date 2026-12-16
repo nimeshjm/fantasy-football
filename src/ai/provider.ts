@@ -71,12 +71,9 @@ export interface LlmCompleteRequest {
 export interface LlmUsage {
   promptTokens: number;
   completionTokens: number;
-  neurons: number;
-  /** `usage.prompt_tokens_details.cached_tokens` - 0 in all five captures.
-   * Recorded because it costs one more nullable column on a migration this
-   * issue already adds; nothing downstream reads it yet, so it stays
-   * separately optional rather than gating `LlmUsage` itself on its
-   * presence. */
+  costUnits: number;
+  unit: 'neurons' | 'usd-micros';
+  thinkingTokens?: number;
   cachedTokens?: number;
 }
 
@@ -87,6 +84,9 @@ export type LlmCompleteResult =
  * concrete provider class - so a future provider is a drop-in. */
 export interface LlmProvider {
   complete(request: LlmCompleteRequest): Promise<LlmCompleteResult>;
+  readonly contextWindowTokens: number;
+  readonly defaultModel: string;
+  estimateCost(inputTokens: number, outputTokens: number): { costUnits: number; unit: 'neurons' | 'usd-micros' };
 }
 
 /** Minimal environment shape this module needs. */
@@ -98,12 +98,18 @@ export interface LlmEnv {
 
 export class WorkersAiProvider implements LlmProvider {
   private readonly model: string;
+  readonly contextWindowTokens = CONTEXT_WINDOW_TOKENS;
+  readonly defaultModel = DEFAULT_LLM_MODEL;
 
   constructor(
     private readonly ai: Ai,
     model?: string,
   ) {
-    this.model = model && model.length > 0 ? model : DEFAULT_LLM_MODEL;
+    this.model = model && model.length > 0 ? model : this.defaultModel;
+  }
+
+  estimateCost(inputTokens: number, outputTokens: number): { costUnits: number; unit: 'neurons' | 'usd-micros' } {
+    return { costUnits: estimateNeurons(inputTokens, outputTokens), unit: 'neurons' };
   }
 
   async complete(request: LlmCompleteRequest): Promise<LlmCompleteResult> {
