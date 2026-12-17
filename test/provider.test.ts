@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { estimateNeurons, extractResponseTextForTest, WorkersAiProvider } from '../src/ai/provider';
+import {
+  estimateNeurons,
+  neuronsToUsdMicros,
+  extractResponseTextForTest,
+  WorkersAiProvider,
+} from '../src/ai/provider';
 import {
   buildLineupSchema,
   SQUAD_SCHEMA,
@@ -546,6 +551,8 @@ describe('WorkersAiProvider.complete() surfaces metered usage (issue #27)', () =
         promptTokens: fixture.envelope.usage.prompt_tokens,
         completionTokens: fixture.envelope.usage.completion_tokens,
         neurons: fixture.envelope.usage.neurons,
+        costUnits: fixture.envelope.usage.neurons,
+        unit: 'neurons',
         cachedTokens: fixture.envelope.usage.prompt_tokens_details.cached_tokens,
       });
     });
@@ -567,8 +574,17 @@ describe('WorkersAiProvider.complete() surfaces metered usage (issue #27)', () =
       promptTokens: plainTextProse.envelope.usage.prompt_tokens,
       completionTokens: plainTextProse.envelope.usage.completion_tokens,
       neurons: plainTextProse.envelope.usage.neurons,
+      costUnits: plainTextProse.envelope.usage.neurons,
+      unit: 'neurons',
       cachedTokens: plainTextProse.envelope.usage.prompt_tokens_details.cached_tokens,
     });
+  });
+
+  it('neuronsToUsdMicros calculates 1 Neuron = 11 µUSD accurately', () => {
+    expect(neuronsToUsdMicros(0)).toBe(0);
+    expect(neuronsToUsdMicros(1)).toBe(11);
+    expect(neuronsToUsdMicros(10.5)).toBe(115.5);
+    expect(neuronsToUsdMicros(100)).toBe(1100);
   });
 
   it('estimateNeurons(usage.promptTokens, usage.completionTokens) reproduces usage.neurons on all five captures', () => {
@@ -639,6 +655,8 @@ describe('WorkersAiProvider.complete() surfaces metered usage (issue #27)', () =
       promptTokens: jsonSchemaSquad.envelope.usage.prompt_tokens,
       completionTokens: jsonSchemaSquad.envelope.usage.completion_tokens,
       neurons: jsonSchemaSquad.envelope.usage.neurons,
+      costUnits: jsonSchemaSquad.envelope.usage.neurons,
+      unit: 'neurons',
     });
     expect(result.usage).not.toHaveProperty('cachedTokens');
   });
