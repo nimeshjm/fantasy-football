@@ -26,6 +26,6 @@
     "prettier": "^3.10.3",
     "typescript": "^7.1.2",
     "vitest": "~4.1.12",
-    "wrangler": "^4.173.1"
+    "wrangler": "^4.176.0"
   }
 }
