@@ -35,12 +35,20 @@ export const CONTEXT_WINDOW_TOKENS = 24_000;
 export const NEURONS_PER_1M_INPUT_TOKENS = 26_668;
 export const NEURONS_PER_1M_OUTPUT_TOKENS = 204_805;
 
+/** 1 Neuron = 11 µUSD */
+export const USD_MICROS_PER_NEURON = 11;
+
 /** Estimated Neuron cost of a call with the given input/output token counts. */
 export function estimateNeurons(inputTokens: number, outputTokens: number): number {
   return (
     (inputTokens * NEURONS_PER_1M_INPUT_TOKENS + outputTokens * NEURONS_PER_1M_OUTPUT_TOKENS) /
     1_000_000
   );
+}
+
+/** Converts Neurons to µUSD (1 Neuron = 11 µUSD). */
+export function neuronsToUsdMicros(neurons: number): number {
+  return neurons * USD_MICROS_PER_NEURON;
 }
 
 export interface LlmMessage {
@@ -72,6 +80,9 @@ export interface LlmUsage {
   promptTokens: number;
   completionTokens: number;
   neurons: number;
+  costUnits: number;
+  unit: 'neurons' | 'usd-micros';
+  thinkingTokens?: number;
   /** `usage.prompt_tokens_details.cached_tokens` - 0 in all five captures.
    * Recorded because it costs one more nullable column on a migration this
    * issue already adds; nothing downstream reads it yet, so it stays
@@ -337,7 +348,17 @@ function extractUsage(result: unknown): LlmUsage | undefined {
   ) {
     return undefined;
   }
-  const usageOut: LlmUsage = { promptTokens, completionTokens, neurons };
+  const usageOut: LlmUsage = {
+    promptTokens,
+    completionTokens,
+    neurons,
+    costUnits: neurons,
+    unit: 'neurons',
+  };
+  const thinkingTokens = u.thinking_tokens;
+  if (typeof thinkingTokens === 'number' && Number.isFinite(thinkingTokens)) {
+    usageOut.thinkingTokens = thinkingTokens;
+  }
   const details = u.prompt_tokens_details;
   if (details && typeof details === 'object') {
     const cachedTokens = (details as Record<string, unknown>).cached_tokens;
