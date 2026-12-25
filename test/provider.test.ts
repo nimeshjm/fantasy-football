@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { estimateNeurons, extractResponseTextForTest, WorkersAiProvider } from '../src/ai/provider';
+import { estimateNeurons, neuronsToUsdMicros, extractResponseTextForTest, WorkersAiProvider } from '../src/ai/provider';
 import {
   buildLineupSchema,
   SQUAD_SCHEMA,
@@ -157,6 +157,10 @@ describe('WorkersAiProvider.complete() against recorded envelopes', () => {
       if (!result.ok) throw new Error('unreachable');
       expect(JSON.parse(result.text)).toEqual(fixture.envelope.response);
     });
+      if (result.usage) {
+        expect(result.usage.costUnits).toBe(result.usage.neurons);
+        expect(result.usage.unit).toBe('neurons');
+      }
   }
 
   it("returns {ok: true, text} for plain-text-prose's envelope, with text equal to the prose string", async () => {
@@ -271,6 +275,13 @@ describe('WorkersAiProvider.complete() against recorded envelopes', () => {
       messages: [{ role: 'user', content: 'x' }],
       jsonSchema: SQUAD_SCHEMA,
       maxTokens: 400,
+describe('neuronsToUsdMicros', () => {
+  it('correctly converts neurons to usd micros with 1 Neuron = 11 µUSD', () => {
+    expect(neuronsToUsdMicros(0)).toBe(0);
+    expect(neuronsToUsdMicros(100)).toBe(1100);
+    expect(neuronsToUsdMicros(2.5)).toBe(27.5);
+  });
+});
     });
 
     expect(result).toEqual({ ok: false, error: 'workers-ai returned no parsable response text' });
