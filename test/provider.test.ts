@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { estimateNeurons, neuronsToUsdMicros, extractResponseTextForTest, WorkersAiProvider } from '../src/ai/provider';
+import {
+  estimateNeurons,
+  neuronsToUsdMicros,
+  extractResponseTextForTest,
+  WorkersAiProvider,
+} from '../src/ai/provider';
 import {
   buildLineupSchema,
   SQUAD_SCHEMA,
@@ -156,11 +161,11 @@ describe('WorkersAiProvider.complete() against recorded envelopes', () => {
       expect(result.ok).toBe(true);
       if (!result.ok) throw new Error('unreachable');
       expect(JSON.parse(result.text)).toEqual(fixture.envelope.response);
-    });
       if (result.usage) {
         expect(result.usage.costUnits).toBe(result.usage.neurons);
         expect(result.usage.unit).toBe('neurons');
       }
+    });
   }
 
   it("returns {ok: true, text} for plain-text-prose's envelope, with text equal to the prose string", async () => {
@@ -275,6 +280,12 @@ describe('WorkersAiProvider.complete() against recorded envelopes', () => {
       messages: [{ role: 'user', content: 'x' }],
       jsonSchema: SQUAD_SCHEMA,
       maxTokens: 400,
+    });
+
+    expect(result).toEqual({ ok: false, error: 'workers-ai returned no parsable response text' });
+  });
+});
+
 describe('neuronsToUsdMicros', () => {
   it('correctly converts neurons to usd micros with 1 Neuron = 11 µUSD', () => {
     expect(neuronsToUsdMicros(0)).toBe(0);
@@ -282,12 +293,6 @@ describe('neuronsToUsdMicros', () => {
     expect(neuronsToUsdMicros(2.5)).toBe(27.5);
   });
 });
-    });
-
-    expect(result).toEqual({ ok: false, error: 'workers-ai returned no parsable response text' });
-  });
-});
-
 // ---------------------------------------------------------------------------
 // Issue #28: fall back to choices[0].message.content when `response` is
 // absent, empty, or unrecognisable - and never throw doing so.
@@ -557,6 +562,8 @@ describe('WorkersAiProvider.complete() surfaces metered usage (issue #27)', () =
         promptTokens: fixture.envelope.usage.prompt_tokens,
         completionTokens: fixture.envelope.usage.completion_tokens,
         neurons: fixture.envelope.usage.neurons,
+        costUnits: fixture.envelope.usage.neurons,
+        unit: 'neurons',
         cachedTokens: fixture.envelope.usage.prompt_tokens_details.cached_tokens,
       });
     });
@@ -578,6 +585,8 @@ describe('WorkersAiProvider.complete() surfaces metered usage (issue #27)', () =
       promptTokens: plainTextProse.envelope.usage.prompt_tokens,
       completionTokens: plainTextProse.envelope.usage.completion_tokens,
       neurons: plainTextProse.envelope.usage.neurons,
+      costUnits: plainTextProse.envelope.usage.neurons,
+      unit: 'neurons',
       cachedTokens: plainTextProse.envelope.usage.prompt_tokens_details.cached_tokens,
     });
   });
@@ -650,6 +659,8 @@ describe('WorkersAiProvider.complete() surfaces metered usage (issue #27)', () =
       promptTokens: jsonSchemaSquad.envelope.usage.prompt_tokens,
       completionTokens: jsonSchemaSquad.envelope.usage.completion_tokens,
       neurons: jsonSchemaSquad.envelope.usage.neurons,
+      costUnits: jsonSchemaSquad.envelope.usage.neurons,
+      unit: 'neurons',
     });
     expect(result.usage).not.toHaveProperty('cachedTokens');
   });

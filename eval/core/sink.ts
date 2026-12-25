@@ -21,6 +21,8 @@ export class RecordingAuditSink implements LlmAuditSink {
         promptTokens: entry.meteredPromptTokens,
         completionTokens: entry.meteredCompletionTokens,
         neurons: entry.meteredNeurons,
+        costUnits: entry.meteredNeurons,
+        unit: 'neurons',
       };
       if (isFiniteNumber(entry.cachedTokens)) {
         usage.cachedTokens = entry.cachedTokens;

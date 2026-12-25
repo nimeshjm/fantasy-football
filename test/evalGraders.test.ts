@@ -51,6 +51,8 @@ function attemptFrom(cap: Capture): AttemptRecord {
       promptTokens: u.prompt_tokens,
       completionTokens: u.completion_tokens,
       neurons: u.neurons,
+      costUnits: u.neurons,
+      unit: 'neurons',
       cachedTokens: u.prompt_tokens_details?.cached_tokens ?? 0,
     },
     respondingModel: cap.envelope.model,
