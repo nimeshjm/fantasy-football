@@ -6,6 +6,7 @@ import {
   buildLineupSchema,
   toWorkersAiJsonSchema,
   toGeminiResponseSchema,
+  LlmSchemaNode,
 } from '../src/ai/schemas';
 
 describe('schemas emitters', () => {
@@ -27,25 +28,89 @@ describe('schemas emitters', () => {
     { element: 15, position: Position.FWD, xpts: 4 },
   ];
 
-  it('toWorkersAiJsonSchema produces byte-identical schemas', () => {
-    expect(toWorkersAiJsonSchema(SQUAD_SCHEMA)).toEqual(SQUAD_SCHEMA);
+  it('toWorkersAiJsonSchema produces byte-identical clones without returning reference', () => {
+    const squadWorkers = toWorkersAiJsonSchema(SQUAD_SCHEMA);
+    expect(squadWorkers).not.toBe(SQUAD_SCHEMA);
+    expect(squadWorkers).toEqual(SQUAD_SCHEMA);
+
     const lineupSchema = buildLineupSchema(sampleOwned);
-    expect(toWorkersAiJsonSchema(lineupSchema)).toEqual(lineupSchema);
-    expect(toWorkersAiJsonSchema(TRANSFER_SCHEMA)).toEqual(TRANSFER_SCHEMA);
+    const lineupWorkers = toWorkersAiJsonSchema(lineupSchema);
+    expect(lineupWorkers).not.toBe(lineupSchema);
+    expect(lineupWorkers).toEqual(lineupSchema);
+
+    const transferWorkers = toWorkersAiJsonSchema(TRANSFER_SCHEMA);
+    expect(transferWorkers).not.toBe(TRANSFER_SCHEMA);
+    expect(transferWorkers).toEqual(TRANSFER_SCHEMA);
   });
 
-  it('toGeminiResponseSchema strips additionalProperties from squad, lineup, and transfer schemas', () => {
-    const squadGemini = toGeminiResponseSchema(SQUAD_SCHEMA);
-    expect(squadGemini).not.toHaveProperty('additionalProperties');
-    expect(squadGemini.type).toBe('object');
+  function assertGeminiSchemaRecursive(node: unknown) {
+    expect(node).toBeTypeOf('object');
+    expect(node).not.toBeNull();
+    const obj = node as Record<string, unknown>;
+    expect(obj).not.toHaveProperty('additionalProperties');
+    expect(obj).not.toHaveProperty('maxLength');
+    expect(obj).not.toHaveProperty('enum');
 
+    if (typeof obj.type === 'string') {
+      expect(obj.type).toBe(obj.type.toUpperCase());
+    }
+
+    if (obj.properties && typeof obj.properties === 'object') {
+      for (const child of Object.values(obj.properties as Record<string, unknown>)) {
+        assertGeminiSchemaRecursive(child);
+      }
+    }
+    if (obj.items && typeof obj.items === 'object') {
+      assertGeminiSchemaRecursive(obj.items);
+    }
+  }
+
+  it('toGeminiResponseSchema strips additionalProperties, maxLength, and enums recursively with uppercase types', () => {
+    const schemas = [SQUAD_SCHEMA, buildLineupSchema(sampleOwned), TRANSFER_SCHEMA];
+
+    for (const schema of schemas) {
+      const gemini = toGeminiResponseSchema(schema);
+      assertGeminiSchemaRecursive(gemini);
+      expect(gemini.type).toBe('OBJECT');
+    }
+  });
+
+  it('toGeminiResponseSchema preserves structural constraints (minItems, maxItems, minimum, maximum)', () => {
     const lineupSchema = buildLineupSchema(sampleOwned);
-    const lineupGemini = toGeminiResponseSchema(lineupSchema);
-    expect(lineupGemini).not.toHaveProperty('additionalProperties');
-    expect(lineupGemini.type).toBe('object');
+    const lineupGemini = toGeminiResponseSchema(lineupSchema) as any;
 
-    const transferGemini = toGeminiResponseSchema(TRANSFER_SCHEMA);
-    expect(transferGemini).not.toHaveProperty('additionalProperties');
-    expect(transferGemini.type).toBe('object');
+    expect(lineupGemini.properties.gk.minItems).toBe(1);
+    expect(lineupGemini.properties.gk.maxItems).toBe(1);
+    expect(lineupGemini.properties.gk.type).toBe('ARRAY');
+    expect(lineupGemini.properties.gk.items.type).toBe('INTEGER');
+
+    expect(lineupGemini.properties.captain.minimum).toBe(0);
+    expect(lineupGemini.properties.captain.maximum).toBe(10);
+    expect(lineupGemini.properties.captain.type).toBe('INTEGER');
+  });
+
+  it('handles synthetic nested schema correctly in toGeminiResponseSchema', () => {
+    const nested: LlmSchemaNode = {
+      type: 'object',
+      properties: {
+        nestedObj: {
+          type: 'object',
+          properties: {
+            innerStr: { type: 'string', maxLength: 100 },
+          },
+          required: ['innerStr'],
+          additionalProperties: false,
+        },
+      },
+      required: ['nestedObj'],
+      additionalProperties: false,
+    };
+
+    const res = toGeminiResponseSchema(nested) as any;
+    assertGeminiSchemaRecursive(res);
+    expect(res.type).toBe('OBJECT');
+    expect(res.properties.nestedObj.type).toBe('OBJECT');
+    expect(res.properties.nestedObj.properties.innerStr.type).toBe('STRING');
+    expect(res.properties.nestedObj.properties.innerStr).not.toHaveProperty('maxLength');
   });
 });
