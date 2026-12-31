@@ -26,6 +26,41 @@ export interface SquadLlmResult {
   reason: string;
 }
 
+/** A provider-neutral schema descriptor type. */
+export type LlmSchemaDescriptor = {
+  readonly type: 'object';
+  readonly properties: Record<string, unknown>;
+  readonly required: readonly string[];
+  readonly additionalProperties: boolean;
+};
+
+/** Converts a schema descriptor to Workers AI raw JSON schema format (byte-identical). */
+export function toWorkersAiJsonSchema(schema: LlmSchemaDescriptor): Record<string, unknown> {
+  return schema;
+}
+
+/** Converts a schema descriptor to Gemini OpenAPI-subset responseSchema format (strips additionalProperties). */
+export function toGeminiResponseSchema(schema: LlmSchemaDescriptor): Record<string, unknown> {
+  const result: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(schema)) {
+    if (key === 'additionalProperties') continue;
+    if (value && typeof value === 'object') {
+      if (Array.isArray(value)) {
+        result[key] = value.map((item) =>
+          item && typeof item === 'object'
+            ? toGeminiResponseSchema(item as LlmSchemaDescriptor)
+            : item,
+        );
+      } else {
+        result[key] = toGeminiResponseSchema(value as LlmSchemaDescriptor);
+      }
+    } else {
+      result[key] = value;
+    }
+  }
+  return result;
+}
+
 /** What `buildLineupSchema` and `parseLineupResult` need to know about the
  * squad: who is owned, what they play, and how good they are. `xpts` orders
  * the derived bench and nothing else. */
@@ -68,7 +103,7 @@ export interface TransferLlmResult {
  * rather than deriving them, so the literal shape stays readable next to the
  * wire format it describes.
  */
-export const SQUAD_SCHEMA = {
+export const SQUAD_SCHEMA: LlmSchemaDescriptor = {
   type: 'object',
   properties: {
     gk: {
@@ -166,7 +201,7 @@ export const LINEUP_FLEX_SLOTS =
  * untested. `parseLineupResult` therefore re-checks every id's membership
  * and position itself and does not trust the enum.
  */
-export function buildLineupSchema(owned: readonly LineupOwned[]): Record<string, unknown> {
+export function buildLineupSchema(owned: readonly LineupOwned[]): LlmSchemaDescriptor {
   const idsAt = (position: Position): number[] =>
     owned.filter((o) => o.position === position).map((o) => o.element);
   const outfield = [Position.DEF, Position.MID, Position.FWD].flatMap(idsAt);
@@ -217,7 +252,7 @@ export function buildLineupSchema(owned: readonly LineupOwned[]): Record<string,
   };
 }
 
-export const TRANSFER_SCHEMA = {
+export const TRANSFER_SCHEMA: LlmSchemaDescriptor = {
   type: 'object',
   properties: {
     element_in: {
