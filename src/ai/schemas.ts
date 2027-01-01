@@ -26,6 +26,70 @@ export interface SquadLlmResult {
   reason: string;
 }
 
+/** A provider-neutral recursive schema node type. */
+export type LlmSchemaType = 'object' | 'array' | 'integer' | 'string';
+
+export type LlmSchemaNode =
+  | {
+      readonly type: 'object';
+      readonly properties: Record<string, LlmSchemaNode>;
+      readonly required?: readonly string[];
+      readonly additionalProperties?: boolean;
+      readonly description?: string;
+    }
+  | {
+      readonly type: 'array';
+      readonly items: LlmSchemaNode;
+      readonly minItems?: number;
+      readonly maxItems?: number;
+      readonly description?: string;
+    }
+  | {
+      readonly type: 'integer';
+      readonly minimum?: number;
+      readonly maximum?: number;
+      readonly enum?: readonly number[] | readonly string[];
+      readonly description?: string;
+    }
+  | {
+      readonly type: 'string';
+      readonly maxLength?: number;
+      readonly description?: string;
+    };
+
+export type LlmSchemaDescriptor = Extract<LlmSchemaNode, { readonly type: 'object' }>;
+
+/** Converts a schema descriptor to Workers AI raw JSON schema format (byte-identical clone). */
+export function toWorkersAiJsonSchema(schema: LlmSchemaDescriptor): Record<string, unknown> {
+  return JSON.parse(JSON.stringify(schema));
+}
+
+/** Converts a schema node to Gemini OpenAPI-subset responseSchema format (strips additionalProperties, maxLength, enums, uppercases types). */
+export function toGeminiResponseSchema(node: LlmSchemaNode): Record<string, unknown> {
+  const result: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(node)) {
+    if (key === 'additionalProperties') continue;
+    if (key === 'maxLength') continue;
+    if (key === 'enum') continue;
+    if (key === 'type' && typeof value === 'string') {
+      result[key] = value.toUpperCase();
+      continue;
+    }
+    if (value && typeof value === 'object') {
+      if (Array.isArray(value)) {
+        result[key] = value.map((item) =>
+          item && typeof item === 'object' ? toGeminiResponseSchema(item as LlmSchemaNode) : item,
+        );
+      } else {
+        result[key] = toGeminiResponseSchema(value as LlmSchemaNode);
+      }
+    } else {
+      result[key] = value;
+    }
+  }
+  return result;
+}
+
 /** What `buildLineupSchema` and `parseLineupResult` need to know about the
  * squad: who is owned, what they play, and how good they are. `xpts` orders
  * the derived bench and nothing else. */
@@ -68,7 +132,7 @@ export interface TransferLlmResult {
  * rather than deriving them, so the literal shape stays readable next to the
  * wire format it describes.
  */
-export const SQUAD_SCHEMA = {
+export const SQUAD_SCHEMA: LlmSchemaDescriptor = {
   type: 'object',
   properties: {
     gk: {
@@ -166,12 +230,12 @@ export const LINEUP_FLEX_SLOTS =
  * untested. `parseLineupResult` therefore re-checks every id's membership
  * and position itself and does not trust the enum.
  */
-export function buildLineupSchema(owned: readonly LineupOwned[]): Record<string, unknown> {
+export function buildLineupSchema(owned: readonly LineupOwned[]): LlmSchemaDescriptor {
   const idsAt = (position: Position): number[] =>
     owned.filter((o) => o.position === position).map((o) => o.element);
   const outfield = [Position.DEF, Position.MID, Position.FWD].flatMap(idsAt);
 
-  const properties: Record<string, unknown> = {};
+  const properties: Record<string, LlmSchemaNode> = {};
   for (const [key, position] of LINEUP_MIN_SLOTS) {
     const count = RULES.play[position].min;
     properties[key] = {
@@ -217,7 +281,7 @@ export function buildLineupSchema(owned: readonly LineupOwned[]): Record<string,
   };
 }
 
-export const TRANSFER_SCHEMA = {
+export const TRANSFER_SCHEMA: LlmSchemaDescriptor = {
   type: 'object',
   properties: {
     element_in: {
